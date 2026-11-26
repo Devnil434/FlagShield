@@ -1,0 +1,89 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+
+from app.db.database import Base, engine
+
+# Import models before create_all
+from app.db import models
+
+from app.api.routes import (
+    health,
+    flagsmith,
+    services
+)
+
+
+Base.metadata.create_all(bind=engine)
+
+
+app = FastAPI(
+    title="FlagShield API",
+    description="Intelligent release safety platform for Flagsmith",
+    version="0.1.0"
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in settings.CORS_ORIGINS.split(",")
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+app.include_router(
+    health.router,
+    prefix="/api",
+    tags=["Health"]
+)
+
+
+app.include_router(
+    flagsmith.router,
+    prefix="/api/flagsmith",
+    tags=["Flagsmith"]
+)
+
+
+app.include_router(
+    services.router,
+    prefix="/api/services",
+    tags=["Services"]
+)
+
+
+@app.get("/")
+def root():
+
+    return {
+        "name": "FlagShield",
+        "description": "Feature Flag Release Safety Platform",
+        "version": "0.1.0",
+        "status": "running"
+    }
+
+from app.api.routes import (
+    health,
+    flagsmith,
+    services,
+    dependencies,
+    mappings
+)
+
+app.include_router(
+    dependencies.router,
+    prefix="/api/dependencies",
+    tags=["Dependencies"]
+)
+
+app.include_router(
+    mappings.router,
+    prefix="/api/mappings",
+    tags=["Flag Mappings"]
+)
