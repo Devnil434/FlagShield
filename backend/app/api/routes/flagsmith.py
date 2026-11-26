@@ -24,11 +24,11 @@ async def check_flagsmith_connection():
         }
 
     except FlagsmithClientError as exc:
-
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc)
-        )
+        return {
+            "connected": False,
+            "message": str(exc),
+            "projects_count": 0,
+        }
 
 
 @router.get("/projects")
@@ -41,7 +41,6 @@ async def get_projects():
         return await client.list_projects()
 
     except FlagsmithClientError as exc:
-
         raise HTTPException(
             status_code=502,
             detail=str(exc)
@@ -58,7 +57,6 @@ async def get_environments(project_id: str):
         return await client.list_environments(project_id)
 
     except FlagsmithClientError as exc:
-
         raise HTTPException(
             status_code=502,
             detail=str(exc)
@@ -75,7 +73,6 @@ async def get_features(project_id: str):
         return await client.list_project_features(project_id)
 
     except FlagsmithClientError as exc:
-
         raise HTTPException(
             status_code=502,
             detail=str(exc)
