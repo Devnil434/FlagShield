@@ -14,6 +14,12 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str = "http://localhost:3000"
 
+    PROMETHEUS_BASE_URL: str = "http://localhost:9090"
+    METRICS_WINDOW_MINUTES: int = 2
+    ERROR_RATE_THRESHOLD: float = 0.05
+    LATENCY_P95_THRESHOLD_SECONDS: float = 0.5
+    MIN_REQUESTS: int = 20
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

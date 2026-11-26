@@ -6,3 +6,4 @@ pydantic-settings
 httpx
 python-dotenv
 pytest
+networkx>=3.3,<4
