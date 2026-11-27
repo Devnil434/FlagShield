@@ -14,6 +14,11 @@ from app.api.routes import (
     services
 )
 
+from app.api.routes import (
+    intelligence,
+    monitoring,
+)
+
 
 Base.metadata.create_all(bind=engine)
 
@@ -86,4 +91,16 @@ app.include_router(
     mappings.router,
     prefix="/api/mappings",
     tags=["Flag Mappings"]
+)
+
+app.include_router(
+    intelligence.router,
+    prefix="/api/intelligence",
+    tags=["Intelligence"],
+)
+
+app.include_router(
+    monitoring.router,
+    prefix="/api/monitoring",
+    tags=["Monitoring"],
 )
