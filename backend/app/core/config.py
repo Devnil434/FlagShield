@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -5,6 +6,16 @@ class Settings(BaseSettings):
     APP_NAME: str = "FlagShield"
     APP_ENV: str = "development"
     DEBUG: bool = True
+
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def parse_debug(cls, v):
+        if isinstance(v, str):
+            if v.lower() in ("release", "prod", "production", "false", "0", "no", "off"):
+                return False
+            if v.lower() in ("debug", "dev", "development", "true", "1", "yes", "on"):
+                return True
+        return bool(v)
 
     DATABASE_URL: str = "sqlite:///./flagshield.db"
 
