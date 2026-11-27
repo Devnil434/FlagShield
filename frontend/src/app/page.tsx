@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   Activity,
@@ -11,7 +12,7 @@ import {
   AlertCircle
 } from "lucide-react";
 
-const API = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001").replace(/\/$/, "");
 
 type Service = {
   id: number;
@@ -110,13 +111,22 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <button
-              onClick={loadDashboard}
-              className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm hover:bg-white/5"
-            >
-              <RefreshCw size={15} />
-              Refresh
-            </button>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/intelligence"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm"
+              >
+                Open Intelligence Center
+              </Link>
+
+              <button
+                onClick={loadDashboard}
+                className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm hover:bg-white/5"
+              >
+                <RefreshCw size={15} />
+                Refresh
+              </button>
+            </div>
           </div>
         </header>
 
