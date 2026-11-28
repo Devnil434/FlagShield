@@ -1,4 +1,4 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,7 +21,20 @@ class Settings(BaseSettings):
 
     FLAGSMITH_BASE_URL: str = "http://localhost:8010/api/v1"
     FLAGSMITH_API_TOKEN: str = ""
-    FLAGSMITH_PROJECT_ID: str = ""
+    FLAGSMITH_PROJECT_ID: str = "1"
+    FLAGSMITH_ENVIRONMENT_ID: str = ""
+    FLAGSMITH_MANAGEMENT_BASE_URL: str = "http://localhost:8010/api/v1"
+    FLAGSMITH_MANAGEMENT_TOKEN: str = ""
+    FLAGSMITH_FEATURESTATE_ID: str = ""
+    MONITORED_FLAG_KEY: str = "new_payment_engine"
+    MONITORED_SERVICE: str = "Payment Service"
+    MONITOR_INTERVAL_SECONDS: int = 10
+    CORRELATION_WINDOW_SECONDS: int = 300
+    ANOMALY_CONFIRMATIONS: int = 2
+    RECOVERY_CONFIRMATIONS: int = 3
+    ENABLE_MONITORING_WORKER: bool = False
+    ENABLE_ROLLBACK: bool = False
+    REMEDIATION_APPROVAL_KEY: str = ""
 
     CORS_ORIGINS: str = "http://localhost:3000"
 
@@ -30,6 +43,14 @@ class Settings(BaseSettings):
     ERROR_RATE_THRESHOLD: float = 0.05
     LATENCY_P95_THRESHOLD_SECONDS: float = 0.5
     MIN_REQUESTS: int = 20
+
+    @model_validator(mode="after")
+    def sync_tokens(self):
+        if not self.FLAGSMITH_MANAGEMENT_TOKEN and self.FLAGSMITH_API_TOKEN:
+            self.FLAGSMITH_MANAGEMENT_TOKEN = self.FLAGSMITH_API_TOKEN
+        if not self.FLAGSMITH_API_TOKEN and self.FLAGSMITH_MANAGEMENT_TOKEN:
+            self.FLAGSMITH_API_TOKEN = self.FLAGSMITH_MANAGEMENT_TOKEN
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",
