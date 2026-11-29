@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -36,6 +37,8 @@ export default function DependencyGraph({
   directIds,
   indirectIds,
 }: Props) {
+  const [selectedService, setSelectedService] = useState<ServiceNode | null>(null);
+
   const nodes: Node[] = services.map((service, index) => {
     const direct = directIds.includes(service.id);
     const indirect = indirectIds.includes(service.id);
@@ -71,6 +74,7 @@ export default function DependencyGraph({
         fontSize: "12px",
         fontFamily: "var(--font-outlier)",
         fontWeight: 500,
+        cursor: "pointer",
       },
     };
   });
@@ -90,7 +94,45 @@ export default function DependencyGraph({
   }));
 
   return (
-    <div className="panel h-[400px] overflow-hidden">
+    <div className="panel h-[400px] overflow-hidden relative">
+      {selectedService && (
+        <div className="absolute top-4 right-4 z-10 p-3.5 rounded-lg border border-[var(--color-rule-2)] bg-[var(--color-paper-2)]/95 backdrop-blur shadow-xl text-xs space-y-2 min-w-[220px]">
+          <div className="flex items-center justify-between border-b border-[var(--color-rule)] pb-1.5">
+            <span className="font-semibold text-[var(--color-ink)]">{selectedService.name}</span>
+            <button
+              onClick={() => setSelectedService(null)}
+              className="text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer text-base leading-none font-bold ml-3"
+            >
+              ×
+            </button>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-[var(--color-muted)]">Criticality:</span>
+            <span className="capitalize font-mono text-[var(--color-ink)]">{selectedService.criticality}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-[var(--color-muted)]">Status:</span>
+            <span className="chip chip-ok py-0.5 text-[10px]">{selectedService.status}</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-[var(--color-muted)]">Blast Radius:</span>
+            <span className={`font-semibold text-[11px] ${
+              directIds.includes(selectedService.id)
+                ? "text-[var(--color-bad)]"
+                : indirectIds.includes(selectedService.id)
+                ? "text-[var(--color-accent)]"
+                : "text-[var(--color-muted)]"
+            }`}>
+              {directIds.includes(selectedService.id)
+                ? "Direct Blast Radius"
+                : indirectIds.includes(selectedService.id)
+                ? "Indirect Dependency"
+                : "Unaffected"}
+            </span>
+          </div>
+        </div>
+      )}
+
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -98,6 +140,10 @@ export default function DependencyGraph({
         nodesConnectable={false}
         fitView
         forceColorMode="dark"
+        onNodeClick={(_, node) => {
+          const svc = services.find((s) => String(s.id) === node.id);
+          setSelectedService(svc || null);
+        }}
       >
         <Background color="var(--color-rule)" gap={20} />
         <Controls className="!bg-[var(--color-paper-3)] !border-[var(--color-rule)] [&>button]:!border-[var(--color-rule)] [&>button]:!fill-[var(--color-ink)]" />

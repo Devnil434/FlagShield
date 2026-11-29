@@ -81,14 +81,16 @@ body {
 }
 
 .btn-primary {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-weight: 500;
+  background-color: #f59e0b !important;
+  border-color: #f59e0b !important;
+  color: #000000 !important;
+  font-weight: 600 !important;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background-color: #d97706 !important;
+  border-color: #d97706 !important;
+  filter: none;
 }
 
 /* Badges and chips */

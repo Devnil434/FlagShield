@@ -41,9 +41,26 @@ export default function RiskSimulator({
 
   useEffect(() => {
     if (!flag && flags.length > 0) {
-      setFlag(flags[0]);
+      const initialFlag = flags[0];
+      setFlag(initialFlag);
+
+      // Automatically run initial simulation so assessment renders immediately
+      fetch(`${API}/api/intelligence/simulate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          flag_key: initialFlag,
+          project_id: projectId,
+          rollout_percentage: rollout,
+        }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) onResult(data);
+        })
+        .catch(() => {});
     }
-  }, [flags, flag]);
+  }, [flags, flag, projectId, rollout, onResult]);
 
   async function simulate() {
     setLoading(true);
@@ -134,7 +151,7 @@ export default function RiskSimulator({
       <button
         onClick={simulate}
         disabled={loading || flags.length === 0}
-        className="btn-console btn-primary w-full py-2.5"
+        className="btn-console w-full py-2.5 font-semibold text-black bg-[#f59e0b] hover:bg-[#d97706] active:scale-[0.99] cursor-pointer shadow-sm transition-all disabled:opacity-50"
       >
         {loading ? "Simulating blast radius..." : "Simulate blast radius"}
       </button>
