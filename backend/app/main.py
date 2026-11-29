@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,6 +9,7 @@ from app.db.database import Base, engine
 
 # Import models before create_all
 from app.db import models
+from app.workers.monitoring_worker import MonitoringWorker
 
 from app.api.routes import (
     health,
@@ -23,10 +26,28 @@ from app.api.routes import (
 Base.metadata.create_all(bind=engine)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = None
+    if settings.ENABLE_MONITORING_WORKER:
+        worker = MonitoringWorker()
+        task = asyncio.create_task(
+            worker.run()
+        )
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+
 app = FastAPI(
     title="FlagShield API",
     description="Intelligent release safety platform for Flagsmith",
-    version="0.1.0"
+    version="0.3.0",
+    lifespan=lifespan,
 )
 
 
@@ -103,4 +124,21 @@ app.include_router(
     monitoring.router,
     prefix="/api/monitoring",
     tags=["Monitoring"],
+)
+
+from app.api.routes import (
+    incidents,
+    remediation,
+)
+
+app.include_router(
+    incidents.router,
+    prefix="/api/incidents",
+    tags=["Incidents"],
+)
+
+app.include_router(
+    remediation.router,
+    prefix="/api/remediation",
+    tags=["Remediation"],
 )

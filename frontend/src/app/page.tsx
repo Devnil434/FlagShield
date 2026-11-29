@@ -118,6 +118,12 @@ export default function Dashboard() {
               >
                 Open Intelligence Center
               </Link>
+              <Link
+                href="/incidents"
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm hover:bg-indigo-500"
+              >
+                Incident Command Center
+              </Link>
 
               <button
                 onClick={loadDashboard}

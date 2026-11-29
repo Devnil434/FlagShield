@@ -194,9 +194,11 @@ export default function IntelligencePage() {
     return (
         <main className="min-h-screen bg-[#090d16] p-6 text-white">
             <div className="mx-auto max-w-7xl space-y-6">
-                <Link href="/" className="text-sm text-blue-400">
-                    ← Dashboard
-                </Link>
+                <nav className="flex gap-5 text-sm text-blue-400">
+                    <Link href="/">← Dashboard</Link>
+                    <Link href="/intelligence" className="text-white font-medium">Intelligence</Link>
+                    <Link href="/incidents">Incident Command Center →</Link>
+                </nav>
 
                 <header>
                     <p className="text-sm text-blue-400">

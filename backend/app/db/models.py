@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from sqlalchemy import (
     Column,
     Integer,
@@ -7,12 +8,18 @@ from sqlalchemy import (
     ForeignKey,
     UniqueConstraint,
     DateTime,
+    Float,
+    JSON,
     func
 )
 
 from sqlalchemy.orm import relationship
 
 from app.db.database import Base
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 class Service(Base):
@@ -117,3 +124,50 @@ class SyncSnapshot(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
+
+
+class FlagChangeEvent(Base):
+    __tablename__ = "flag_change_events"
+
+    id = Column(Integer, primary_key=True)
+    flag_key = Column(String(150), nullable=False, index=True)
+    previous_enabled = Column(Boolean, nullable=True)
+    new_enabled = Column(Boolean, nullable=False)
+    observed_at = Column(DateTime, default=utc_now)
+
+
+class Incident(Base):
+    __tablename__ = "incidents"
+
+    id = Column(Integer, primary_key=True)
+    service_name = Column(String(150), nullable=False)
+    severity = Column(String(30), nullable=False)
+    status = Column(
+        String(40), default="open", index=True
+    )
+    flag_change_id = Column(
+        Integer,
+        ForeignKey("flag_change_events.id"),
+        nullable=True,
+    )
+    correlation_score = Column(Float, nullable=True)
+    evidence = Column(JSON, default=dict)
+    remediation = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    resolved_at = Column(DateTime, nullable=True)
+
+
+class IncidentEvent(Base):
+    __tablename__ = "incident_events"
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(
+        Integer,
+        ForeignKey("incidents.id"),
+        nullable=False,
+        index=True,
+    )
+    event_type = Column(String(100), nullable=False)
+    message = Column(String(500), nullable=False)
+    details = Column(JSON, default=dict)
+    created_at = Column(DateTime, default=utc_now)
