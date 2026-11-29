@@ -42,6 +42,10 @@ class CorrelationEngine:
         candidates = []
 
         for change in changes:
+            # We are investigating releases where a feature flag was enabled
+            if not change.new_enabled:
+                continue
+
             project_id = getattr(change, "flagsmith_project_id", "1") or "1"
             blast = self.graph_engine.calculate_blast_radius(
                 change.flag_key,

@@ -194,33 +194,54 @@ class MonitoringWorker:
                     )
 
         elif status == "healthy":
-            if self.active_incident_id is not None:
-                self.good_samples += 1
-                if self.good_samples >= settings.RECOVERY_CONFIRMATIONS:
-                    with SessionLocal() as db:
-                        incident = (
-                            db.query(Incident)
-                            .filter(Incident.id == self.active_incident_id)
-                            .first()
+            with SessionLocal() as db:
+                target_incident = None
+                if self.active_incident_id is not None:
+                    target_incident = (
+                        db.query(Incident)
+                        .filter(Incident.id == self.active_incident_id)
+                        .first()
+                    )
+                if not target_incident:
+                    target_incident = (
+                        db.query(Incident)
+                        .filter(Incident.status.in_(["verifying_recovery", "awaiting_approval", "open"]))
+                        .order_by(Incident.id.desc())
+                        .first()
+                    )
+                    if target_incident:
+                        self.active_incident_id = target_incident.id
+
+                if target_incident and target_incident.status in (
+                    "verifying_recovery",
+                    "open",
+                    "awaiting_approval",
+                ):
+                    self.good_samples += 1
+                    logger.info(
+                        "Recovery verification sample %s/%s for incident %s",
+                        self.good_samples,
+                        settings.RECOVERY_CONFIRMATIONS,
+                        target_incident.id,
+                    )
+                    if self.good_samples >= settings.RECOVERY_CONFIRMATIONS:
+                        target_incident.status = "resolved"
+                        target_incident.resolved_at = datetime.now(timezone.utc)
+                        db.commit()
+
+                        add_event(
+                            db,
+                            target_incident.id,
+                            "incident_resolved",
+                            "Service health recovered.",
+                            {"recovered_at": datetime.now(timezone.utc).isoformat()},
                         )
-                        if incident:
-                            incident.status = "resolved"
-                            incident.resolved_at = datetime.now(timezone.utc)
-                            db.commit()
+                        logger.info("Incident %s resolved", target_incident.id)
 
-                            add_event(
-                                db,
-                                incident.id,
-                                "incident_resolved",
-                                "Service health recovered.",
-                                {"recovered_at": datetime.now(timezone.utc).isoformat()},
-                            )
-                            logger.info("Incident %s resolved", incident.id)
-
-                    self.active_incident_id = None
-                    self.bad_samples = 0
-                    self.good_samples = 0
-                    self.anomaly_started_at = None
+                        self.active_incident_id = None
+                        self.bad_samples = 0
+                        self.good_samples = 0
+                        self.anomaly_started_at = None
 
     async def run(self):
         logger.info("Monitoring worker started")
