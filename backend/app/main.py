@@ -10,6 +10,7 @@ from app.db.database import Base, engine
 # Import models before create_all
 from app.db import models
 from app.workers.monitoring_worker import MonitoringWorker
+from app.workers.reconciliation import reconcile_interrupted_operations
 
 from app.api.routes import (
     health,
@@ -28,6 +29,7 @@ Base.metadata.create_all(bind=engine)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    reconcile_interrupted_operations()
     task = None
     if settings.ENABLE_MONITORING_WORKER:
         worker = MonitoringWorker()
@@ -129,6 +131,7 @@ app.include_router(
 from app.api.routes import (
     incidents,
     remediation,
+    overview,
 )
 
 app.include_router(
@@ -141,4 +144,10 @@ app.include_router(
     remediation.router,
     prefix="/api/remediation",
     tags=["Remediation"],
+)
+
+app.include_router(
+    overview.router,
+    prefix="/api/overview",
+    tags=["Overview"],
 )

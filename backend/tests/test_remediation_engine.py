@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 from app.core.config import settings
 from app.db.database import SessionLocal
-from app.db.models import Incident, FlagChangeEvent
+from app.db.models import Incident, FlagChangeEvent, IncidentEvent
 from app.engines.remediation_engine import RemediationEngine, RemediationError
 from app.integrations.flag_state_client import FlagStateError
 
@@ -55,6 +55,7 @@ def test_stale_flag_state(monkeypatch):
             asyncio.run(engine.approve_and_execute(incident_id))
     finally:
         with SessionLocal() as db:
+            db.query(IncidentEvent).filter(IncidentEvent.incident_id == incident_id).delete()
             db.query(Incident).filter(Incident.id == incident_id).delete()
             db.commit()
 

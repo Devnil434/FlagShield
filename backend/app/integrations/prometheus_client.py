@@ -123,6 +123,9 @@ class PrometheusClient:
                 (error_rate or 0) / request_rate
             )
 
+        target_up = await self.scalar("max(up)")
+        is_target_up = (target_up == 1.0) if target_up is not None else True
+
         return {
             "service": service,
             "window_minutes": window,
@@ -131,7 +134,8 @@ class PrometheusClient:
             "error_rate": error_fraction,
             "p95_latency_seconds": latency,
             "telemetry_available": (
-                request_count is not None
+                is_target_up
+                and request_count is not None
                 and error_fraction is not None
                 and latency is not None
             ),

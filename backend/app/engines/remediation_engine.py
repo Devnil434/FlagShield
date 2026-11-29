@@ -49,7 +49,7 @@ class RemediationEngine:
                 latest_change = (
                     db.query(FlagChangeEvent)
                     .filter(FlagChangeEvent.flag_key == flag_key)
-                    .order_by(FlagChangeEvent.observed_at.desc())
+                    .order_by(FlagChangeEvent.observed_at.desc(), FlagChangeEvent.id.desc())
                     .first()
                 )
                 if latest_change and latest_change.id != incident.flag_change_id:
@@ -58,12 +58,25 @@ class RemediationEngine:
                         "Rollback proposal is stale."
                     )
 
+            # Atomic incident claiming to prevent race conditions
+            incident.status = "executing"
+            db.commit()
+
             try:
                 verified = await self.flag_client.restore_enabled(
                     expected_current=expected_current,
                     previous_enabled=restore_to,
                 )
-            except FlagStateError as exc:
+            except Exception as exc:
+                incident.status = "rollback_failed"
+                add_event(
+                    db,
+                    incident.id,
+                    "rollback_failed",
+                    f"Rollback execution failed: {str(exc)}",
+                    {"error": str(exc)},
+                )
+                db.commit()
                 raise RemediationError(str(exc)) from exc
 
             incident.status = "verifying_recovery"

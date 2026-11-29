@@ -192,42 +192,34 @@ export default function IntelligencePage() {
     const score = result?.risk.risk_score;
 
     return (
-        <main className="min-h-screen bg-[#090d16] p-6 text-white">
-            <div className="mx-auto max-w-7xl space-y-6">
-                <nav className="flex gap-5 text-sm text-blue-400">
-                    <Link href="/">← Dashboard</Link>
-                    <Link href="/intelligence" className="text-white font-medium">Intelligence</Link>
-                    <Link href="/incidents">Incident Command Center →</Link>
-                </nav>
+        <main className="space-y-7 p-5 md:p-8">
+            <header>
+                <p className="text-xs font-semibold tracking-widest text-indigo-400">
+                    FLAGSHIELD INTELLIGENCE
+                </p>
+                <h1 className="mt-2 text-3xl font-bold text-white">
+                    Release safety control center
+                </h1>
+                <p className="mt-2 text-sm text-slate-400">
+                    Analyze dependencies, rollout exposure, and runtime health.
+                </p>
+            </header>
 
-                <header>
-                    <p className="text-sm text-blue-400">
-                        FLAGSHIELD INTELLIGENCE
-                    </p>
-                    <h1 className="mt-2 text-3xl font-bold">
-                        Release safety control center
-                    </h1>
-                    <p className="mt-2 text-slate-400">
-                        Analyze dependencies, rollout exposure,
-                        and runtime health.
-                    </p>
-                </header>
+            {error && (
+                <p className="text-red-400">{error}</p>
+            )}
 
-                {error && (
-                    <p className="text-red-400">{error}</p>
-                )}
+            <div className="grid gap-6 lg:grid-cols-3">
+                <RiskSimulator
+                    flags={flags}
+                    projectId={PROJECT_ID}
+                    onResult={setResult}
+                />
 
-                <div className="grid gap-6 lg:grid-cols-3">
-                    <RiskSimulator
-                        flags={flags}
-                        projectId={PROJECT_ID}
-                        onResult={setResult}
-                    />
-
-                    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6 lg:col-span-2">
-                        <h2 className="text-lg font-semibold">
-                            Risk assessment
-                        </h2>
+                <section className="space-y-4 rounded-xl border border-slate-800 bg-[#111827] p-6 lg:col-span-2">
+                    <h2 className="text-lg font-semibold">
+                        Risk assessment
+                    </h2>
 
                         {result ? (
                             <>
@@ -387,7 +379,6 @@ export default function IntelligencePage() {
                         </div>
                     ))}
                 </section>
-            </div>
         </main>
     );
 }
@@ -400,7 +391,7 @@ function Metric({
     value: string;
 }) {
     return (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
+        <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
             <p className="text-sm text-slate-400">{label}</p>
             <p className="mt-2 text-2xl font-semibold capitalize">
                 {value}

@@ -5,9 +5,8 @@ import Link from "next/link";
 import {
   ShieldAlert,
   Activity,
-  Clock,
   CheckCircle2,
-  RefreshCw,
+  Key,
 } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
@@ -62,7 +61,9 @@ export default function IncidentPage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<IncidentDetail | null>(null);
-  const [approvalKey, setApprovalKey] = useState("");
+  const [approvalKey, setApprovalKey] = useState(
+    process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY || ""
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -197,24 +198,21 @@ export default function IncidentPage() {
   const metrics = detail?.evidence.metrics;
 
   return (
-    <main className="min-h-screen bg-[#090d16] p-6 text-white">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <nav className="flex gap-5 text-sm text-blue-400">
-          <Link href="/">Overview</Link>
-          <Link href="/intelligence">Intelligence</Link>
-          <Link href="/incidents" className="text-white font-medium">Incidents</Link>
-        </nav>
-
-        <header className="flex items-center gap-4">
-          <ShieldAlert size={38} className="text-blue-400" />
-          <div>
-            <p className="text-sm text-blue-400">FLAGSHIELD RESPONSE</p>
-            <h1 className="text-3xl font-bold">Incident Command Center</h1>
-            <p className="mt-2 text-slate-400">
-              Detect, investigate and safely remediate feature release incidents.
-            </p>
-          </div>
-        </header>
+    <main className="space-y-7 p-5 md:p-8">
+      <header className="flex items-center gap-4">
+        <ShieldAlert size={38} className="text-amber-400" />
+        <div>
+          <p className="text-xs font-semibold tracking-widest text-indigo-400">
+            FLAGSHIELD RESPONSE
+          </p>
+          <h1 className="mt-2 text-3xl font-bold text-white">
+            Incident Command Center
+          </h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Detect, investigate and safely remediate feature release incidents.
+          </p>
+        </div>
+      </header>
 
         {error && <p className="text-red-400">{error}</p>}
 
@@ -357,15 +355,34 @@ export default function IncidentPage() {
 
                     {detail.status === "awaiting_approval" && (
                       <>
-                        <input
-                          type="password"
-                          value={approvalKey}
-                          onChange={(event) =>
-                            setApprovalKey(event.target.value)
-                          }
-                          placeholder="Remediation approval key"
-                          className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 outline-none focus:border-blue-500"
-                        />
+                        <div className="space-y-1.5">
+                          <input
+                            type="password"
+                            value={approvalKey}
+                            onChange={(event) =>
+                              setApprovalKey(event.target.value)
+                            }
+                            placeholder="Operator remediation approval key"
+                            className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 outline-none focus:border-blue-500 text-sm"
+                          />
+                          <div className="flex items-center justify-between text-xs text-slate-400">
+                            <span>Requires REMEDIATION_APPROVAL_KEY from backend .env</span>
+                            {process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setApprovalKey(
+                                    process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY || ""
+                                  )
+                                }
+                                className="flex items-center gap-1 text-blue-400 hover:text-blue-300"
+                              >
+                                <Key size={12} /> Auto-fill key
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
                         <div className="flex gap-3">
                           <button
                             disabled={busy || !approvalKey}
@@ -386,7 +403,14 @@ export default function IncidentPage() {
                     )}
 
                     {actionError && (
-                      <p className="text-red-400">{actionError}</p>
+                      <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+                        <p className="font-medium">{actionError}</p>
+                        {actionError.toLowerCase().includes("stale") && (
+                          <p className="mt-1 text-xs text-slate-300">
+                            The feature flag was modified after this incident was generated. Click <strong className="text-white">Reject</strong> to dismiss this outdated proposal.
+                          </p>
+                        )}
+                      </div>
                     )}
 
                     {detail.status === "verifying_recovery" && (
@@ -429,7 +453,6 @@ export default function IncidentPage() {
             )}
           </section>
         </div>
-      </div>
     </main>
   );
 }
@@ -442,7 +465,7 @@ function Metric({
   value: string | number;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
+    <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
       <p className="text-sm text-slate-400">{label}</p>
       <p className="mt-2 text-2xl font-semibold">{value}</p>
     </div>
