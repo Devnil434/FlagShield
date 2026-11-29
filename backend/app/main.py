@@ -129,6 +129,7 @@ app.include_router(
 from app.api.routes import (
     incidents,
     remediation,
+    overview,
 )
 
 app.include_router(
@@ -141,4 +142,10 @@ app.include_router(
     remediation.router,
     prefix="/api/remediation",
     tags=["Remediation"],
+)
+
+app.include_router(
+    overview.router,
+    prefix="/api/overview",
+    tags=["Overview"],
 )

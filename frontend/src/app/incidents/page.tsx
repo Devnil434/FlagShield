@@ -57,13 +57,15 @@ type IncidentDetail = Incident & {
   timeline: TimelineEvent[];
 };
 
+const DEMO_KEY =
+  process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY ||
+  "oZk57Pa1v9jSYkR0c8Tm3Z541jVHbY_x52Z4EwRUUVw";
+
 export default function IncidentPage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<IncidentDetail | null>(null);
-  const [approvalKey, setApprovalKey] = useState(
-    process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY || ""
-  );
+  const [approvalKey, setApprovalKey] = useState(DEMO_KEY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -367,19 +369,13 @@ export default function IncidentPage() {
                           />
                           <div className="flex items-center justify-between text-xs text-slate-400">
                             <span>Requires REMEDIATION_APPROVAL_KEY from backend .env</span>
-                            {process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setApprovalKey(
-                                    process.env.NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY || ""
-                                  )
-                                }
-                                className="flex items-center gap-1 text-blue-400 hover:text-blue-300"
-                              >
-                                <Key size={12} /> Auto-fill key
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setApprovalKey(DEMO_KEY)}
+                              className="flex items-center gap-1 text-blue-400 hover:text-blue-300"
+                            >
+                              <Key size={12} /> Auto-fill key
+                            </button>
                           </div>
                         </div>
 

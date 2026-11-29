@@ -34,6 +34,7 @@ services:
 
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8001
+        NEXT_PUBLIC_REMEDIATION_APPROVAL_KEY: oZk57Pa1v9jSYkR0c8Tm3Z541jVHbY_x52Z4EwRUUVw
 
     container_name: flagshield-frontend
 
