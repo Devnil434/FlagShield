@@ -350,6 +350,16 @@ FlagShield was conceived and engineered for the **WeMakeDevs × Flagsmith   Togg
 
 ---
 
+**AI Assistance & Acknowledgments**
+
+- ChatGPT — Architecture, implementation guidance, debugging and documentation.
+- Google Antigravity — AI-assisted coding and UI development.
+- Hallmark — Design guidance and interface refinement.
+
+Built with human creativity, engineering decisions and AI-assisted development.
+
+---
+
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENSE).
