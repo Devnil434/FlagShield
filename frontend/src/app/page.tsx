@@ -2,16 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-
-import {
-  Flag,
-  Network,
-  ShieldAlert,
-  CheckCircle2,
-  ArrowUpRight,
-  Activity,
-} from "lucide-react";
-
+import { ArrowUpRight } from "lucide-react";
 import { apiGet } from "@/lib/api";
 
 type Overview = {
@@ -49,7 +40,6 @@ export default function OverviewPage() {
 
     async function refresh() {
       if (pending) return;
-
       pending = true;
 
       try {
@@ -64,7 +54,7 @@ export default function OverviewPage() {
         }
       } catch {
         if (!controller.signal.aborted) {
-          setError("Unable to refresh overview data.");
+          setError("Overview telemetry stream disconnected.");
         }
       } finally {
         pending = false;
@@ -72,7 +62,6 @@ export default function OverviewPage() {
     }
 
     refresh();
-
     const timer = setInterval(refresh, 5000);
 
     return () => {
@@ -81,234 +70,235 @@ export default function OverviewPage() {
     };
   }, []);
 
-  const metrics = [
-    {
-      label: "Mapped feature flags",
-      value: data?.mapped_flags,
-      icon: Flag,
-      color: "text-indigo-400",
-    },
-    {
-      label: "Registered services",
-      value: data?.services,
-      icon: Network,
-      color: "text-blue-400",
-    },
-    {
-      label: "Active incidents",
-      value: data?.active_incidents,
-      icon: ShieldAlert,
-      color: "text-amber-400",
-    },
-    {
-      label: "Resolved incidents",
-      value: data?.resolved_incidents,
-      icon: CheckCircle2,
-      color: "text-emerald-400",
-    },
-  ];
-
   return (
-    <main className="space-y-7 p-5 md:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="container py-8 space-y-8">
+      {/* Header */}
+      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--color-rule)] pb-5">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-indigo-400">
-            RELEASE INTELLIGENCE
-          </p>
-
-          <h1 className="mt-2 text-3xl font-bold text-white">
-            Release Command Center
+          <h1 className="text-2xl font-medium tracking-tight text-[var(--color-ink)]">
+            Release intelligence console
           </h1>
-
-          <p className="mt-2 text-sm text-slate-400">
-            Understand the impact of every feature release.
+          <p className="mt-1 text-sm text-[var(--color-muted)]">
+            Observability and automated rollback safety across service dependencies.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-sm">
-          <Activity
-            size={16}
-            className={
-              error
-                ? "text-amber-400"
-                : data
-                  ? "text-emerald-400"
-                  : "text-slate-500"
-            }
-          />
-
-          {error
-            ? "Data refresh failed"
-            : data
-              ? "Overview API connected"
-              : "Connecting"}
+        <div className="flex items-center gap-3 text-xs">
+          <span className="text-[var(--color-muted)]">telemetry source:</span>
+          {error ? (
+            <span className="chip chip-bad measured">{error}</span>
+          ) : data ? (
+            <span className="chip chip-ok measured">Prometheus & Flagsmith live</span>
+          ) : (
+            <span className="chip chip-cool measured">connecting...</span>
+          )}
         </div>
       </header>
 
-      {error && (
-        <div className="rounded-lg border border-amber-900 bg-amber-950/30 p-4 text-sm text-amber-300">
-          {error} Previously loaded values may be stale.
+      {/* Primary Metrics Grid (Hairline Panels) */}
+      <section className="panels-grid grid-cols-2 md:grid-cols-4">
+        <div className="p-5">
+          <div className="text-xs text-[var(--color-muted)]">
+            mapped feature flags
+          </div>
+          <div className="measured mt-3 text-3xl font-normal text-[var(--color-ink)]">
+            {data?.mapped_flags ?? "—"}
+          </div>
+          <div className="mt-2 text-xs text-[var(--color-muted)]">
+            monitored in Flagsmith
+          </div>
         </div>
-      )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => {
-          const Icon = metric.icon;
+        <div className="p-5">
+          <div className="text-xs text-[var(--color-muted)]">
+            registered services
+          </div>
+          <div className="measured mt-3 text-3xl font-normal text-[var(--color-ink)]">
+            {data?.services ?? "—"}
+          </div>
+          <div className="mt-2 text-xs text-[var(--color-cool)]">
+            {data?.dependencies ?? "—"} dependency edges
+          </div>
+        </div>
 
-          return (
-            <div
-              key={metric.label}
-              className="rounded-xl border border-slate-800 bg-[#111827] p-5"
-            >
-              <div className="flex justify-between">
-                <p className="text-sm text-slate-400">
-                  {metric.label}
-                </p>
+        <div className="p-5">
+          <div className="text-xs text-[var(--color-muted)]">
+            active incidents
+          </div>
+          <div className="measured mt-3 text-3xl font-normal text-[var(--color-bad)]">
+            {data?.active_incidents ?? "—"}
+          </div>
+          <div className="mt-2 text-xs text-[var(--color-muted)]">
+            {data?.pending_approvals ?? 0} awaiting operator review
+          </div>
+        </div>
 
-                <Icon
-                  size={20}
-                  className={metric.color}
-                />
-              </div>
-
-              <p className="mt-4 text-3xl font-semibold">
-                {metric.value ?? "—"}
-              </p>
-            </div>
-          );
-        })}
+        <div className="p-5">
+          <div className="text-xs text-[var(--color-muted)]">
+            resolved incidents
+          </div>
+          <div className="measured mt-3 text-3xl font-normal text-[var(--color-ok)]">
+            {data?.resolved_incidents ?? "—"}
+          </div>
+          <div className="mt-2 text-xs text-[var(--color-muted)]">
+            remediated & verified
+          </div>
+        </div>
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-2">
+      {/* Feature Nav Panels */}
+      <section className="grid gap-6 md:grid-cols-2">
         <Link
           href="/intelligence"
-          className="rounded-xl border border-slate-800 bg-[#111827] p-6 hover:border-indigo-500"
+          className="panel p-6 transition hover:border-[var(--color-rule-2)] group"
         >
-          <Network className="text-indigo-400" size={28} />
-
-          <div className="mt-4 flex justify-between">
-            <h2 className="text-xl font-semibold">
-              Release Intelligence
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-medium text-[var(--color-ink)]">
+              Dependency blast radius intelligence
             </h2>
-            <ArrowUpRight size={18} />
+            <ArrowUpRight size={16} className="text-[var(--color-muted)] group-hover:text-[var(--color-accent)] transition-colors" />
           </div>
-
-          <p className="mt-3 text-sm leading-relaxed text-slate-400">
-            Explore service dependencies, simulate release
-            risk and understand potential blast radius.
+          <p className="mt-2 text-sm text-[var(--color-muted)]">
+            Interactive graph topology simulating downstream failure risk and telemetry coverage before rolling out flags.
           </p>
-
-          <p className="mt-5 text-sm text-indigo-300">
-            {data?.dependencies ?? "—"} dependency relationships
-          </p>
+          <div className="mt-4 flex items-center gap-2">
+            <span className="chip chip-cool measured">
+              {data?.dependencies ?? 0} active edges
+            </span>
+            <span className="text-xs text-[var(--color-muted)]">explore graph →</span>
+          </div>
         </Link>
 
         <Link
           href="/incidents"
-          className="rounded-xl border border-slate-800 bg-[#111827] p-6 hover:border-amber-500"
+          className="panel p-6 transition hover:border-[var(--color-rule-2)] group"
         >
-          <ShieldAlert
-            className="text-amber-400"
-            size={28}
-          />
-
-          <div className="mt-4 flex justify-between">
-            <h2 className="text-xl font-semibold">
-              Incident Command Center
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-medium text-[var(--color-ink)]">
+              Incident command center
             </h2>
-            <ArrowUpRight size={18} />
+            <ArrowUpRight size={16} className="text-[var(--color-muted)] group-hover:text-[var(--color-accent)] transition-colors" />
           </div>
-
-          <p className="mt-3 text-sm leading-relaxed text-slate-400">
-            Investigate runtime anomalies, inspect flag
-            correlations and approve safe remediation.
+          <p className="mt-2 text-sm text-[var(--color-muted)]">
+            Closed-loop anomaly detection correlating Prometheus telemetry spikes with recent feature flag releases.
           </p>
-
-          <p className="mt-5 text-sm text-amber-300">
-            {data?.pending_approvals ?? "—"} pending approvals
-          </p>
+          <div className="mt-4 flex items-center gap-2">
+            {data?.pending_approvals ? (
+              <span className="chip chip-amber measured">
+                {data.pending_approvals} pending approval
+              </span>
+            ) : (
+              <span className="chip chip-ok measured">no open anomalies</span>
+            )}
+            <span className="text-xs text-[var(--color-muted)]">investigate incidents →</span>
+          </div>
         </Link>
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 bg-[#111827] p-6">
-          <h2 className="mb-5 text-lg font-semibold">
-            Recent incidents
-          </h2>
-
-          {!data && <p className="text-slate-500">Loading...</p>}
-
-          {data?.recent_incidents.length === 0 && (
-            <p className="text-sm text-slate-400">
-              No incidents recorded.
-            </p>
-          )}
-
-          <div className="divide-y divide-slate-800">
-            {data?.recent_incidents.map((incident) => (
-              <Link
-                key={incident.id}
-                href="/incidents"
-                className="block py-4"
-              >
-                <div className="flex justify-between gap-3">
-                  <p className="text-sm font-medium">
-                    {incident.title}
-                  </p>
-
-                  <span
-                    className={
-                      incident.status === "resolved"
-                        ? "text-xs text-emerald-400"
-                        : "text-xs text-amber-400"
-                    }
-                  >
-                    {incident.status.replaceAll("_", " ")}
-                  </span>
-                </div>
-
-                <p className="mt-2 text-xs text-slate-500">
-                  {new Date(incident.created_at).toLocaleString()}
-                </p>
-              </Link>
-            ))}
+      {/* Audit Logs: Recent Incidents and Flag Activity */}
+      <section className="grid gap-6 lg:grid-cols-2">
+        {/* Recent Incidents Panel */}
+        <div className="panel p-5">
+          <div className="flex items-center justify-between border-b border-[var(--color-rule)] pb-3 mb-3">
+            <h2 className="text-sm font-medium text-[var(--color-ink)]">
+              Recent incidents
+            </h2>
+            <Link href="/incidents" className="text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)]">
+              view all
+            </Link>
           </div>
+
+          {!data ? (
+            <div className="py-8 text-center text-xs text-[var(--color-muted)]">
+              Loading incident log...
+            </div>
+          ) : data.recent_incidents.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[var(--color-muted)]">
+              No incidents recorded in the database.
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--color-rule)]">
+              {data.recent_incidents.map((incident) => (
+                <Link
+                  key={incident.id}
+                  href="/incidents"
+                  className="block py-3 hover:bg-[var(--color-paper-3)] px-2 -mx-2 rounded-[var(--radius-pill)] transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-[var(--color-ink)]">
+                      {incident.title}
+                    </span>
+                    <span
+                      className={`chip measured ${
+                        incident.status === "resolved"
+                          ? "chip-ok"
+                          : incident.status === "awaiting_approval"
+                          ? "chip-amber"
+                          : "chip-bad"
+                      }`}
+                    >
+                      {incident.status.replace("_", " ")}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-3 text-xs text-[var(--color-muted)]">
+                    <span className="measured">#{incident.id}</span>
+                    <span>·</span>
+                    <span className="measured">
+                      {new Date(incident.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#111827] p-6">
-          <h2 className="mb-5 text-lg font-semibold">
-            Recent flag activity
-          </h2>
-
-          {!data && <p className="text-slate-500">Loading...</p>}
-
-          {data?.recent_changes.length === 0 && (
-            <p className="text-sm text-slate-400">
-              No flag changes observed yet.
-            </p>
-          )}
-
-          <div className="divide-y divide-slate-800">
-            {data?.recent_changes.map((change) => (
-              <div key={change.id} className="py-4">
-                <div className="flex justify-between gap-3">
-                  <p className="break-all text-sm font-medium">
-                    {change.flag_key}
-                  </p>
-
-                  <span className="whitespace-nowrap text-xs text-indigo-300">
-                    {change.previous_enabled ? "ON" : "OFF"}
-                    {" → "}
-                    {change.new_enabled ? "ON" : "OFF"}
-                  </span>
-                </div>
-
-                <p className="mt-2 text-xs text-slate-500">
-                  {new Date(change.observed_at).toLocaleString()}
-                </p>
-              </div>
-            ))}
+        {/* Recent Flag Changes Panel */}
+        <div className="panel p-5">
+          <div className="flex items-center justify-between border-b border-[var(--color-rule)] pb-3 mb-3">
+            <h2 className="text-sm font-medium text-[var(--color-ink)]">
+              Observed flag transitions
+            </h2>
+            <span className="text-xs text-[var(--color-muted)]">audit trail</span>
           </div>
+
+          {!data ? (
+            <div className="py-8 text-center text-xs text-[var(--color-muted)]">
+              Loading flag change log...
+            </div>
+          ) : data.recent_changes.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[var(--color-muted)]">
+              No recent flag change events detected.
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--color-rule)]">
+              {data.recent_changes.map((change) => (
+                <div key={change.id} className="py-3 px-2 -mx-2">
+                  <div className="flex items-center justify-between">
+                    <span className="measured text-sm font-medium text-[var(--color-ink)]">
+                      {change.flag_key}
+                    </span>
+                    <span className="measured text-xs">
+                      <span className={change.previous_enabled ? "text-[var(--color-ok)]" : "text-[var(--color-muted)]"}>
+                        {change.previous_enabled ? "ON" : "OFF"}
+                      </span>
+                      <span className="text-[var(--color-rule-2)] mx-1">→</span>
+                      <span className={change.new_enabled ? "text-[var(--color-ok)]" : "text-[var(--color-muted)]"}>
+                        {change.new_enabled ? "ON" : "OFF"}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-3 text-xs text-[var(--color-muted)]">
+                    <span className="measured">event #{change.id}</span>
+                    <span>·</span>
+                    <span className="measured">
+                      {new Date(change.observed_at).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </main>

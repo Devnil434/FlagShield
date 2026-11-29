@@ -6,21 +6,27 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-200 lg:flex">
+    <div className="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)] lg:flex">
       <Sidebar />
 
-      <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-          <span className="text-sm text-slate-400">
-            Workspace / Development
-          </span>
+      <div className="min-w-0 flex-1 flex flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-[var(--color-rule)] bg-[var(--color-paper-2)] px-6">
+          <div className="flex items-center gap-3 text-xs text-[var(--color-muted)]">
+            <span className="text-[var(--color-ink-2)] font-medium">FlagShield</span>
+            <span className="text-[var(--color-rule-2)]">/</span>
+            <span>release telemetry & incident response</span>
+          </div>
 
-          <span className="rounded-md border border-indigo-900 bg-indigo-950/40 px-3 py-1 text-xs text-indigo-300">
-            Local environment
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="chip chip-cool measured">
+              local environment
+            </span>
+          </div>
         </header>
 
-        {children}
+        <div className="flex-1">
+          {children}
+        </div>
       </div>
     </div>
   );

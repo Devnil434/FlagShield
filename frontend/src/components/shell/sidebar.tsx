@@ -8,7 +8,7 @@ import {
   LayoutDashboard,
   Network,
   ShieldAlert,
-  ExternalLink,
+  ArrowUpRight,
 } from "lucide-react";
 
 const navigation = [
@@ -18,12 +18,12 @@ const navigation = [
     icon: LayoutDashboard,
   },
   {
-    label: "Release Intelligence",
+    label: "Release intelligence",
     href: "/intelligence",
     icon: Network,
   },
   {
-    label: "Incident Command",
+    label: "Incident command",
     href: "/incidents",
     icon: ShieldAlert,
   },
@@ -33,34 +33,33 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="flex w-full flex-col border-b border-slate-800 bg-[#0c111d] p-4 lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
-      <Link href="/" className="flex items-center gap-3">
+    <aside className="flex w-full flex-col border-b border-[var(--color-rule)] bg-[var(--color-paper-2)] p-4 lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
+      <Link href="/" className="flex items-center gap-3 py-1">
         <Image
           src="/flagshield.svg"
           alt="FlagShield"
-          width={42}
-          height={42}
+          width={36}
+          height={36}
+          className="rounded-[6px]"
         />
 
         <div>
-          <h1 className="text-lg font-bold text-white">
+          <div className="font-medium text-[var(--color-ink)] leading-tight">
             FlagShield
-          </h1>
-
-          <p className="text-xs text-slate-500">
-            Release Intelligence
-          </p>
+          </div>
+          <div className="text-xs text-[var(--color-muted)] leading-tight">
+            release safety
+          </div>
         </div>
       </Link>
 
-      <p className="mb-3 mt-10 text-xs font-semibold tracking-widest text-slate-500">
-        WORKSPACE
-      </p>
+      <div className="mt-8 mb-2 text-xs font-medium text-[var(--color-muted)]">
+        workspace
+      </div>
 
-      <nav className="space-y-2">
+      <nav className="space-y-1">
         {navigation.map((item) => {
           const Icon = item.icon;
-
           const active =
             item.href === "/"
               ? pathname === "/"
@@ -71,54 +70,55 @@ export default function Sidebar() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${
-                active
-                  ? "bg-indigo-500/15 text-indigo-300"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
-              }`}
+              className={`flex items-center gap-2.5 rounded-[var(--radius-pill)] px-3 py-2 text-sm transition-colors ${active
+                  ? "bg-[var(--color-paper-3)] text-[var(--color-ink)] border border-[var(--color-rule-2)]"
+                  : "text-[var(--color-muted)] hover:bg-[var(--color-paper-3)] hover:text-[var(--color-ink)]"
+                }`}
             >
-              <Icon size={18} />
-              {item.label}
+              <Icon size={16} className={active ? "text-[var(--color-accent)]" : "text-[var(--color-muted)]"} />
+              <span>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-10">
-        <p className="mb-3 text-xs font-semibold tracking-widest text-slate-500">
-          INTEGRATIONS
-        </p>
+      <div className="mt-8">
+        <div className="mb-2 text-xs font-medium text-[var(--color-muted)]">
+          external instruments
+        </div>
 
-        <a
-          href="http://localhost:8010"
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center justify-between rounded-lg p-3 text-sm text-slate-400 hover:bg-slate-800"
-        >
-          Flagsmith
-          <ExternalLink size={14} />
-        </a>
+        <div className="space-y-1 text-sm">
+          <a
+            href="http://localhost:8010"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between rounded-[var(--radius-pill)] px-3 py-2 text-[var(--color-muted)] hover:bg-[var(--color-paper-3)] hover:text-[var(--color-ink)]"
+          >
+            <span>Flagsmith API</span>
+            <ArrowUpRight size={13} className="text-[var(--color-rule-2)]" />
+          </a>
 
-        <a
-          href="http://localhost:9090"
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center justify-between rounded-lg p-3 text-sm text-slate-400 hover:bg-slate-800"
-        >
-          Prometheus
-          <ExternalLink size={14} />
-        </a>
+          <a
+            href="http://localhost:9090"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between rounded-[var(--radius-pill)] px-3 py-2 text-[var(--color-muted)] hover:bg-[var(--color-paper-3)] hover:text-[var(--color-ink)]"
+          >
+            <span>Prometheus metrics</span>
+            <ArrowUpRight size={13} className="text-[var(--color-rule-2)]" />
+          </a>
+        </div>
       </div>
 
-      <div className="mt-auto pt-10">
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-          <p className="text-sm text-slate-300">
-            Development Workspace
-          </p>
-
-          <p className="mt-1 text-xs text-slate-500">
-            FlagShield v0.4.0
-          </p>
+      <div className="mt-auto pt-8">
+        <div className="panel p-3 text-xs">
+          <div className="text-[var(--color-ink-2)] font-medium">
+            Development console
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[var(--color-muted)]">
+            <span>version</span>
+            <span className="measured text-[var(--color-cool)]">v0.4.0</span>
+          </div>
         </div>
       </div>
     </aside>

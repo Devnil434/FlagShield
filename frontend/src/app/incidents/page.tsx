@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  ShieldAlert,
-  Activity,
-  CheckCircle2,
-  Key,
-} from "lucide-react";
+import { Key, Activity, CheckCircle2 } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -18,9 +12,7 @@ type Incident = {
   severity: string;
   status: string;
   correlation_score: number | null;
-  created_at: string;
-  resolved_at: string | null;
-  remediation: {
+  remediation?: {
     action: string;
     flag_key: string;
     expected_current: boolean;
@@ -44,6 +36,8 @@ type Incident = {
       } | null;
     };
   };
+  created_at: string;
+  resolved_at?: string | null;
 };
 
 type TimelineEvent = {
@@ -74,51 +68,65 @@ export default function IncidentPage() {
     let active = true;
     let polling = false;
 
-    async function refresh() {
+    async function loadIncidents() {
       if (polling) return;
       polling = true;
+
       try {
         const response = await fetch(`${API}/api/incidents/`, {
           cache: "no-store",
         });
         if (!response.ok) {
-          throw new Error("Unable to load incidents");
+          throw new Error("Unable to retrieve incidents log");
         }
         const data: Incident[] = await response.json();
-        if (!active) return;
-        setIncidents(data);
-        setSelected((previous) => previous ?? data[0]?.id ?? null);
-        setError("");
-      } catch {
-        if (active) setError("Incident API unavailable");
+        if (active) {
+          setIncidents(data);
+          setError("");
+
+          if (selected === null && data.length > 0) {
+            setSelected(data[0].id);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Incidents stream unavailable"
+          );
+        }
       } finally {
         polling = false;
       }
     }
 
-    refresh();
-    const timer = setInterval(refresh, 5000);
+    loadIncidents();
+    const timer = setInterval(loadIncidents, 5000);
 
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [selected]);
 
   useEffect(() => {
-    if (selected === null) return;
+    if (selected === null) {
+      setDetail(null);
+      return;
+    }
+
     let active = true;
     let polling = false;
 
     async function refreshDetail() {
       if (polling) return;
       polling = true;
+
       try {
         const response = await fetch(`${API}/api/incidents/${selected}`, {
           cache: "no-store",
         });
         if (!response.ok) {
-          throw new Error("Incident unavailable");
+          throw new Error("Unable to retrieve incident details");
         }
         const data = await response.json();
         if (active) setDetail(data);
@@ -176,10 +184,9 @@ export default function IncidentPage() {
       if (updated.ok) {
         setDetail(await updated.json());
       }
-      setApprovalKey("");
     } catch (err) {
       setActionError(
-        err instanceof Error ? err.message : "Unexpected error"
+        err instanceof Error ? err.message : "Unexpected remediation error"
       );
     } finally {
       setBusy(false);
@@ -200,270 +207,336 @@ export default function IncidentPage() {
   const metrics = detail?.evidence.metrics;
 
   return (
-    <main className="space-y-7 p-5 md:p-8">
-      <header className="flex items-center gap-4">
-        <ShieldAlert size={38} className="text-amber-400" />
-        <div>
-          <p className="text-xs font-semibold tracking-widest text-indigo-400">
-            FLAGSHIELD RESPONSE
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-white">
-            Incident Command Center
-          </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Detect, investigate and safely remediate feature release incidents.
-          </p>
-        </div>
+    <main className="container py-8 space-y-8">
+      {/* Header */}
+      <header className="border-b border-[var(--color-rule)] pb-5">
+        <h1 className="text-2xl font-medium tracking-tight text-[var(--color-ink)]">
+          Incident command center
+        </h1>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          Closed-loop anomaly correlation, risk blast radius investigation, and operator approval.
+        </p>
       </header>
 
-        {error && <p className="text-red-400">{error}</p>}
+      {error && (
+        <div className="chip chip-bad measured w-full justify-center py-2.5">
+          {error}
+        </div>
+      )}
 
-        <div className="grid gap-4 md:grid-cols-3">
-          <Metric label="Active incidents" value={activeCount} />
-          <Metric label="Pending approval" value={pendingCount} />
-          <Metric label="Resolved incidents" value={resolvedCount} />
+      {/* Counters Grid */}
+      <section className="panels-grid grid-cols-3">
+        <div className="p-4">
+          <div className="text-xs text-[var(--color-muted)]">active incidents</div>
+          <div className="measured mt-1 text-2xl text-[var(--color-bad)]">
+            {activeCount}
+          </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <aside className="space-y-3">
-            <h2 className="text-lg font-semibold">Incident history</h2>
-            {incidents.length === 0 && (
-              <p className="text-slate-400">No incidents detected.</p>
-            )}
-            {incidents.map((incident) => (
-              <button
-                key={incident.id}
-                disabled={busy}
-                onClick={() => {
-                  setDetail(null);
-                  setSelected(incident.id);
-                  setActionError("");
-                }}
-                className={`w-full rounded-xl border p-4 text-left transition ${
-                  selected === incident.id
-                    ? "border-blue-500 bg-blue-950/30"
-                    : "border-slate-800 bg-slate-900/50 hover:border-slate-700"
-                }`}
-              >
-                <p className="text-xs text-slate-400">
-                  INCIDENT #{incident.id}
-                </p>
-                <p className="mt-2 font-medium">{incident.title}</p>
-                <p className="mt-2 text-xs text-amber-400">
-                  {incident.status.replaceAll("_", " ")}
-                </p>
-              </button>
-            ))}
-          </aside>
+        <div className="p-4">
+          <div className="text-xs text-[var(--color-muted)]">pending approval</div>
+          <div className="measured mt-1 text-2xl text-[var(--color-accent)]">
+            {pendingCount}
+          </div>
+        </div>
 
-          <section className="space-y-6 lg:col-span-2">
-            {detail && detail.id === selected ? (
-              <>
-                <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-slate-400">
-                      INCIDENT #{detail.id}
-                    </span>
-                    <span className="text-sm font-semibold uppercase tracking-wider text-amber-400">
-                      {detail.status.replaceAll("_", " ")}
-                    </span>
-                  </div>
+        <div className="p-4">
+          <div className="text-xs text-[var(--color-muted)]">resolved incidents</div>
+          <div className="measured mt-1 text-2xl text-[var(--color-ok)]">
+            {resolvedCount}
+          </div>
+        </div>
+      </section>
 
-                  <h2 className="text-2xl font-semibold">{detail.title}</h2>
-                  <p className="text-slate-400">
-                    Suspected flag:{" "}
-                    <span className="font-mono text-blue-300">
-                      {candidate?.flag_key ?? detail.remediation?.flag_key ?? "Unknown"}
-                    </span>
-                  </p>
+      {/* Master Detail Section */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Incident List */}
+        <aside className="panel p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-[var(--color-rule)] pb-3">
+            <h2 className="text-sm font-medium text-[var(--color-ink)]">
+              Incident log
+            </h2>
+            <span className="chip chip-cool measured">{incidents.length}</span>
+          </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <Metric
-                      label="Association score"
-                      value={
-                        detail.correlation_score == null
-                          ? "Unknown"
-                          : `${detail.correlation_score}/100`
-                      }
-                    />
-                    <Metric
-                      label="Potential blast radius"
-                      value={
-                        candidate
-                          ? `${candidate.blast_radius.blast_radius_percentage}%`
-                          : "Unknown"
-                      }
-                    />
-                    <Metric
-                      label="Error rate at detection"
-                      value={
-                        metrics?.error_rate == null
-                          ? "N/A"
-                          : `${(metrics.error_rate * 100).toFixed(1)}%`
-                      }
-                    />
-                    <Metric
-                      label="P95 latency at detection"
-                      value={
-                        metrics?.p95_latency_seconds == null
-                          ? "N/A"
-                          : `${(metrics.p95_latency_seconds * 1000).toFixed(0)} ms`
-                      }
-                    />
-                  </div>
+          {incidents.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[var(--color-muted)]">
+              No incidents detected in the current window.
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {incidents.map((incident) => {
+                const isSelected = selected === incident.id;
+                return (
+                  <button
+                    key={incident.id}
+                    disabled={busy}
+                    onClick={() => {
+                      setDetail(null);
+                      setSelected(incident.id);
+                      setActionError("");
+                    }}
+                    className={`w-full text-left p-3 rounded-[var(--radius-pill)] border transition-colors ${
+                      isSelected
+                        ? "bg-[var(--color-paper-3)] border-[var(--color-rule-2)]"
+                        : "bg-[var(--color-paper-2)] border-[var(--color-rule)] hover:border-[var(--color-rule-2)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="measured text-[var(--color-muted)]">
+                        #{incident.id}
+                      </span>
+                      <span
+                        className={`chip measured ${
+                          incident.status === "resolved"
+                            ? "chip-ok"
+                            : incident.status === "awaiting_approval"
+                            ? "chip-amber"
+                            : "chip-bad"
+                        }`}
+                      >
+                        {incident.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 text-sm font-medium text-[var(--color-ink)] leading-snug">
+                      {incident.title}
+                    </div>
+                    <div className="mt-1 text-xs text-[var(--color-muted)] measured">
+                      {new Date(incident.created_at).toLocaleTimeString()}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </aside>
 
+        {/* Incident Investigation Detail */}
+        <section className="lg:col-span-2 space-y-6">
+          {detail ? (
+            <>
+              {/* Overview Detail Panel */}
+              <div className="panel p-5 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-rule)] pb-4">
                   <div>
-                    <h3 className="font-medium">Potentially affected services</h3>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {candidate?.blast_radius.affected_services.map(
-                        (service) => (
-                          <span
-                            key={service.id}
-                            className="rounded-lg border border-amber-800 bg-amber-950/30 px-3 py-2 text-sm"
-                          >
-                            {service.name}
-                          </span>
-                        )
-                      )}
-                      {!candidate?.blast_radius.affected_services.length && (
-                        <span className="text-sm text-slate-500">None identified</span>
-                      )}
+                    <div className="flex items-center gap-2">
+                      <span className="measured text-xs text-[var(--color-muted)]">
+                        incident #{detail.id}
+                      </span>
+                      <span
+                        className={`chip measured ${
+                          detail.status === "resolved"
+                            ? "chip-ok"
+                            : detail.status === "awaiting_approval"
+                            ? "chip-amber"
+                            : "chip-bad"
+                        }`}
+                      >
+                        {detail.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    <h2 className="mt-1 text-lg font-medium text-[var(--color-ink)]">
+                      {detail.title}
+                    </h2>
+                  </div>
+
+                  <div className="text-right text-xs text-[var(--color-muted)]">
+                    <div>detected:</div>
+                    <div className="measured text-[var(--color-ink-2)]">
+                      {new Date(detail.created_at).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Suspected Flag info */}
+                <div className="flex items-center justify-between text-sm py-1">
+                  <span className="text-[var(--color-muted)]">Suspected feature flag:</span>
+                  <span className="font-mono text-[var(--color-accent)] font-medium">
+                    {candidate?.flag_key ?? detail.remediation?.flag_key ?? "None identified"}
+                  </span>
+                </div>
+
+                {/* Evidence Metrics Grid */}
+                <div className="panels-grid grid-cols-2 md:grid-cols-4">
+                  <div className="p-3">
+                    <div className="text-xs text-[var(--color-muted)]">association score</div>
+                    <div className="measured mt-1 text-lg text-[var(--color-ink)]">
+                      {detail.correlation_score == null
+                        ? "Unknown"
+                        : `${detail.correlation_score}/100`}
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-500">
-                    Association scores indicate heuristic evidence, not proven causation.
-                  </p>
+                  <div className="p-3">
+                    <div className="text-xs text-[var(--color-muted)]">potential blast radius</div>
+                    <div className="measured mt-1 text-lg text-[var(--color-accent)]">
+                      {candidate
+                        ? `${candidate.blast_radius.blast_radius_percentage}%`
+                        : "Unknown"}
+                    </div>
+                  </div>
+
+                  <div className="p-3">
+                    <div className="text-xs text-[var(--color-muted)]">error rate @ detection</div>
+                    <div className="measured mt-1 text-lg text-[var(--color-bad)]">
+                      {metrics?.error_rate == null
+                        ? "N/A"
+                        : `${(metrics.error_rate * 100).toFixed(1)}%`}
+                    </div>
+                  </div>
+
+                  <div className="p-3">
+                    <div className="text-xs text-[var(--color-muted)]">P95 latency @ detection</div>
+                    <div className="measured mt-1 text-lg text-[var(--color-cool)]">
+                      {metrics?.p95_latency_seconds == null
+                        ? "N/A"
+                        : `${(metrics.p95_latency_seconds * 1000).toFixed(0)} ms`}
+                    </div>
+                  </div>
                 </div>
 
-                {detail.remediation && (
-                  <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-                    <h3 className="text-lg font-semibold">
+                {/* Affected Services */}
+                <div className="space-y-2 pt-2 border-t border-[var(--color-rule)]">
+                  <div className="text-xs font-medium text-[var(--color-muted)]">
+                    potentially affected services
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {candidate?.blast_radius.affected_services.map((service) => (
+                      <span key={service.id} className="chip chip-cool measured">
+                        {service.name}
+                      </span>
+                    ))}
+                    {!candidate?.blast_radius.affected_services.length && (
+                      <span className="text-xs text-[var(--color-muted)]">None identified</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Recommended Remediation Action Panel */}
+              {detail.remediation && (
+                <div className="panel p-5 space-y-4 border-[var(--color-rule-2)]">
+                  <div className="flex items-center justify-between border-b border-[var(--color-rule)] pb-3">
+                    <h3 className="text-sm font-medium text-[var(--color-ink)]">
                       Recommended remediation
                     </h3>
-                    <p className="text-slate-400">
-                      Restore <span className="font-mono text-white">{detail.remediation.flag_key}</span>
-                    </p>
+                    <span className="chip chip-amber measured">automated rollback proposal</span>
+                  </div>
 
-                    <div className="flex items-center gap-4 text-xl font-semibold">
-                      <span className="text-red-400">
+                  <div className="flex items-center justify-between text-sm py-2 bg-[var(--color-paper-3)] px-4 rounded-[var(--radius-pill)] border border-[var(--color-rule)]">
+                    <span className="font-mono text-[var(--color-ink)] font-medium">
+                      {detail.remediation.flag_key}
+                    </span>
+                    <span className="measured text-sm flex items-center gap-2">
+                      <span className="chip chip-bad">
                         {detail.remediation.expected_current ? "ON" : "OFF"}
                       </span>
-                      <span>→</span>
-                      <span className="text-green-400">
+                      <span className="text-[var(--color-rule-2)]">→</span>
+                      <span className="chip chip-ok">
                         {detail.remediation.restore_to ? "ON" : "OFF"}
                       </span>
+                    </span>
+                  </div>
+
+                  {detail.status === "awaiting_approval" && (
+                    <div className="space-y-3 pt-2">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs text-[var(--color-muted)]">
+                          <span>Operator approval key</span>
+                          <button
+                            type="button"
+                            onClick={() => setApprovalKey(DEMO_KEY)}
+                            className="flex items-center gap-1 text-[var(--color-accent)] hover:underline"
+                          >
+                            <Key size={12} /> Auto-fill demo key
+                          </button>
+                        </div>
+                        <input
+                          type="password"
+                          value={approvalKey}
+                          onChange={(e) => setApprovalKey(e.target.value)}
+                          placeholder="Enter remediation approval key"
+                          className="w-full rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--color-paper-3)] px-3 py-2 text-sm text-[var(--color-ink)] font-mono outline-none focus:border-[var(--color-focus)]"
+                        />
+                      </div>
+
+                      <div className="flex gap-3 pt-1">
+                        <button
+                          disabled={busy || !approvalKey}
+                          onClick={() => executeAction("approve")}
+                          className="btn-console btn-primary flex-1 py-2.5"
+                        >
+                          {busy ? "Executing rollback..." : "Approve rollback"}
+                        </button>
+                        <button
+                          disabled={busy || !approvalKey}
+                          onClick={() => executeAction("reject")}
+                          className="btn-console px-5 py-2.5 text-[var(--color-muted)]"
+                        >
+                          Reject
+                        </button>
+                      </div>
                     </div>
+                  )}
 
-                    {detail.status === "awaiting_approval" && (
-                      <>
-                        <div className="space-y-1.5">
-                          <input
-                            type="password"
-                            value={approvalKey}
-                            onChange={(event) =>
-                              setApprovalKey(event.target.value)
-                            }
-                            placeholder="Operator remediation approval key"
-                            className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 outline-none focus:border-blue-500 text-sm"
-                          />
-                          <div className="flex items-center justify-between text-xs text-slate-400">
-                            <span>Requires REMEDIATION_APPROVAL_KEY from backend .env</span>
-                            <button
-                              type="button"
-                              onClick={() => setApprovalKey(DEMO_KEY)}
-                              className="flex items-center gap-1 text-blue-400 hover:text-blue-300"
-                            >
-                              <Key size={12} /> Auto-fill key
-                            </button>
-                          </div>
-                        </div>
+                  {actionError && (
+                    <div className="chip chip-bad measured w-full flex-col items-start gap-1 p-3">
+                      <span className="font-medium">{actionError}</span>
+                      {actionError.toLowerCase().includes("stale") && (
+                        <span className="text-xs font-normal opacity-90">
+                          The feature flag was changed in Flagsmith after this incident was generated. Click Reject to dismiss this proposal.
+                        </span>
+                      )}
+                    </div>
+                  )}
 
-                        <div className="flex gap-3">
-                          <button
-                            disabled={busy || !approvalKey}
-                            onClick={() => executeAction("approve")}
-                            className="flex-1 rounded-lg bg-green-700 p-3 font-medium transition hover:bg-green-600 disabled:opacity-40"
-                          >
-                            {busy ? "Processing..." : "Approve rollback"}
-                          </button>
-                          <button
-                            disabled={busy || !approvalKey}
-                            onClick={() => executeAction("reject")}
-                            className="rounded-lg border border-slate-700 px-5 transition hover:bg-slate-800 disabled:opacity-40"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      </>
-                    )}
+                  {detail.status === "verifying_recovery" && (
+                    <div className="chip chip-cool measured w-full justify-center py-2.5 gap-2">
+                      <Activity size={15} className="animate-spin text-[var(--color-cool)]" />
+                      <span>Rollback executed in Flagsmith. Monitoring telemetry recovery...</span>
+                    </div>
+                  )}
 
-                    {actionError && (
-                      <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
-                        <p className="font-medium">{actionError}</p>
-                        {actionError.toLowerCase().includes("stale") && (
-                          <p className="mt-1 text-xs text-slate-300">
-                            The feature flag was modified after this incident was generated. Click <strong className="text-white">Reject</strong> to dismiss this outdated proposal.
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {detail.status === "verifying_recovery" && (
-                      <p className="flex items-center gap-2 text-blue-400">
-                        <Activity size={18} className="animate-spin" /> Rollback verified. Monitoring recovery.
-                      </p>
-                    )}
-
-                    {detail.status === "resolved" && (
-                      <p className="flex items-center gap-2 text-green-400">
-                        <CheckCircle2 size={18} /> Service recovery verified.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-                  <h3 className="mb-5 text-lg font-semibold">Incident timeline</h3>
-                  <div className="space-y-5 border-l border-slate-700 pl-5">
-                    {detail.timeline.map((event) => (
-                      <div key={event.id}>
-                        <p className="text-xs text-slate-400">
-                          {new Date(event.created_at).toLocaleString()}
-                        </p>
-                        <p className="mt-1 font-medium capitalize">
-                          {event.event_type.replaceAll("_", " ")}
-                        </p>
-                        <p className="mt-1 text-sm text-slate-400">
-                          {event.message}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                  {detail.status === "resolved" && (
+                    <div className="chip chip-ok measured w-full justify-center py-2.5 gap-2">
+                      <CheckCircle2 size={15} className="text-[var(--color-ok)]" />
+                      <span>Incident remediated. Service telemetry stabilized.</span>
+                    </div>
+                  )}
                 </div>
-              </>
-            ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/30 p-12 text-center">
-                <p className="text-slate-400">Select an incident to investigate.</p>
-              </div>
-            )}
-          </section>
-        </div>
-    </main>
-  );
-}
+              )}
 
-function Metric({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-      <p className="text-sm text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold">{value}</p>
-    </div>
+              {/* Timeline Audit Trail */}
+              <div className="panel p-5 space-y-4">
+                <h3 className="text-sm font-medium text-[var(--color-ink)] border-b border-[var(--color-rule)] pb-3">
+                  Incident audit timeline
+                </h3>
+
+                <div className="space-y-4 pl-3 border-l border-[var(--color-rule-2)] ml-2">
+                  {detail.timeline.map((event) => (
+                    <div key={event.id} className="relative space-y-1">
+                      <div className="absolute -left-[19px] top-1.5 h-2 w-2 rounded-full bg-[var(--color-accent)]" />
+                      <div className="measured text-xs text-[var(--color-muted)]">
+                        {new Date(event.created_at).toLocaleString()}
+                      </div>
+                      <div className="text-xs font-medium capitalize text-[var(--color-ink)]">
+                        {event.event_type.replace(/_/g, " ")}
+                      </div>
+                      <div className="text-xs text-[var(--color-muted)]">
+                        {event.message}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="panel p-12 text-center text-xs text-[var(--color-muted)]">
+              Select an incident from the log to inspect correlation evidence and remediation proposals.
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }

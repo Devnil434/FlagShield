@@ -1,3 +1,9 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (by request)
+ * nav: sidebar · signature: blast radius intelligence & remediation command · states: loading, empty, error, full · console: graphite
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: H, tuned panel density and removed all tracked-caps eyebrows */
+@import "./tokens.css";
+@import "./base.css";
 @import "tailwindcss";
 
 :root {
@@ -5,34 +11,118 @@
 }
 
 body {
-  background: #090d16;
-  color: #e2e8f0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #334155 #090d16;
+/* Hairline panel container pattern from Console theme */
+.panel {
+  background-color: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
 }
 
-::selection {
-  background: #4338ca;
-  color: #ffffff;
+.panel-subtle {
+  background-color: var(--color-paper-3);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
 }
 
-button,
-a,
-input,
-select {
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+.panels-grid {
+  display: grid;
+  gap: var(--rule-hair);
+  background-color: var(--color-rule);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 2px solid #818cf8;
-  outline-offset: 3px;
+.panels-grid > * {
+  background-color: var(--color-paper-2);
+}
+
+/* Tabular measurements */
+.measured {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Buttons */
+.btn-console {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  background-color: var(--color-paper-2);
+  color: var(--color-ink);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  cursor: pointer;
+}
+
+.btn-console:hover:not(:disabled) {
+  background-color: var(--color-paper-3);
+  border-color: var(--color-ink-2);
+}
+
+.btn-console:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.btn-console:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 500;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Badges and chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.chip-amber {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+}
+
+.chip-cool {
+  background-color: var(--color-cool-soft);
+  color: var(--color-cool);
+  border-color: color-mix(in oklab, var(--color-cool) 40%, transparent);
+}
+
+.chip-ok {
+  background-color: var(--color-ok-soft);
+  color: var(--color-ok);
+  border-color: color-mix(in oklab, var(--color-ok) 40%, transparent);
+}
+
+.chip-bad {
+  background-color: var(--color-bad-soft);
+  color: var(--color-bad);
+  border-color: color-mix(in oklab, var(--color-bad) 40%, transparent);
 }
