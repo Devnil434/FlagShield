@@ -346,7 +346,7 @@ python demo-app/load_generator.py
 
 ## 🏆 Hackathon Context
 
-FlagShield was conceived and engineered for the **WeMakeDevs × Flagsmith Hackathon**. It demonstrates how feature flag systems can evolve from passive configuration switches into proactive, self-healing release safety platforms.
+FlagShield was conceived and engineered for the **WeMakeDevs × Flagsmith   Toggle War Hackathon**. It demonstrates how feature flag systems can evolve from passive configuration switches into proactive, self-healing release safety platforms.
 
 ---
 
