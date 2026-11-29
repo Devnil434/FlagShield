@@ -63,12 +63,20 @@ class PrometheusClient:
 
         return value if math.isfinite(value) else None
 
-    async def get_service_metrics(self, service: str):
+    async def get_service_metrics(
+        self,
+        service: str,
+        window_minutes: int | None = None,
+    ):
 
         # JSON quoting safely escapes label values.
         label = json.dumps(service)
 
-        window = settings.METRICS_WINDOW_MINUTES
+        window = (
+            window_minutes
+            if window_minutes is not None
+            else settings.METRICS_WINDOW_MINUTES
+        )
 
         requests = (
             "flagshield_http_requests_total"
