@@ -72,6 +72,23 @@ class MonitoringWorker:
             self.last_flag_enabled = current_enabled
 
     async def watch_health(self):
+        # Sync active_incident_id with current database state
+        with SessionLocal() as db:
+            if self.active_incident_id is not None:
+                inc = db.query(Incident).filter(Incident.id == self.active_incident_id).first()
+                if not inc or inc.status in ("resolved", "rejected"):
+                    self.active_incident_id = None
+
+            if self.active_incident_id is None:
+                active_inc = (
+                    db.query(Incident)
+                    .filter(Incident.status.in_(["awaiting_approval", "open", "verifying_recovery"]))
+                    .order_by(Incident.id.desc())
+                    .first()
+                )
+                if active_inc:
+                    self.active_incident_id = active_inc.id
+
         metrics = await self.prometheus_client.get_service_metrics(
             settings.MONITORED_SERVICE,
             window_minutes=settings.METRICS_WINDOW_MINUTES,
