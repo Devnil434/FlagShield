@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import timedelta, timezone
 from app.engines.graph_engine import GraphEngine
 
 
@@ -61,8 +61,17 @@ class CorrelationEngine:
             else:
                 continue
 
-            elapsed = (anomaly_started_at - change.observed_at).total_seconds()
-            if elapsed < 0 or elapsed > window:
+            obs = change.observed_at
+            if obs.tzinfo is None:
+                obs = obs.replace(tzinfo=timezone.utc)
+            anomaly_time = anomaly_started_at
+            if anomaly_time.tzinfo is None:
+                anomaly_time = anomaly_time.replace(tzinfo=timezone.utc)
+
+            elapsed = (anomaly_time - obs).total_seconds()
+            if -10 <= elapsed < 0:
+                elapsed = 0.0
+            elif elapsed < -10 or elapsed > window:
                 continue
 
             anomaly_score = (

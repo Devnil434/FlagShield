@@ -92,15 +92,25 @@ class MonitoringWorker:
                 and self.active_incident_id is None
             ):
                 with SessionLocal() as db:
-                    cutoff = datetime.now(timezone.utc) - timedelta(
-                        seconds=settings.CORRELATION_WINDOW_SECONDS
-                    )
+                    cutoff = datetime.now(timezone.utc).replace(
+                        tzinfo=None
+                    ) - timedelta(seconds=settings.CORRELATION_WINDOW_SECONDS)
                     changes = (
                         db.query(FlagChangeEvent)
                         .filter(FlagChangeEvent.observed_at >= cutoff)
                         .order_by(FlagChangeEvent.observed_at.desc())
                         .all()
                     )
+                    window_to_use = settings.CORRELATION_WINDOW_SECONDS
+                    if not changes:
+                        # Fallback to recent flag changes within 1 hour for demo tolerance
+                        changes = (
+                            db.query(FlagChangeEvent)
+                            .order_by(FlagChangeEvent.observed_at.desc())
+                            .limit(5)
+                            .all()
+                        )
+                        window_to_use = max(settings.CORRELATION_WINDOW_SECONDS, 3600)
 
                     correlation = CorrelationEngine(db).correlate(
                         service_name=settings.MONITORED_SERVICE,
@@ -109,7 +119,7 @@ class MonitoringWorker:
                         anomaly_started_at=(
                             self.anomaly_started_at or datetime.now(timezone.utc)
                         ),
-                        window=settings.CORRELATION_WINDOW_SECONDS,
+                        window=window_to_use,
                     )
 
                     candidate = correlation.get("best_candidate")
