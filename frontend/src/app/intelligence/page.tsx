@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
 const PROJECT_ID = process.env.NEXT_PUBLIC_FLAGSMITH_PROJECT_ID ?? "1";
 
 type GraphData = {
@@ -84,15 +84,17 @@ export default function IntelligencePage() {
           project_id: string;
         }[] = await mappingResponse.json();
 
-        setFlags([
+        const filtered = mappings
+          .filter((mapping) => !PROJECT_ID || String(mapping.project_id) === String(PROJECT_ID))
+          .map((mapping) => mapping.flag_key);
+
+        const uniqueFlags = [
           ...new Set(
-            mappings
-              .filter(
-                (mapping) => String(mapping.project_id) === PROJECT_ID
-              )
-              .map((mapping) => mapping.flag_key)
+            filtered.length > 0 ? filtered : mappings.map((m) => m.flag_key)
           ),
-        ]);
+        ];
+
+        setFlags(uniqueFlags);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Initialization failed"

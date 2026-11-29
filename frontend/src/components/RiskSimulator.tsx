@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 type Props = {
   flags: string[];
@@ -27,7 +27,7 @@ export type SimulationResult = {
   };
 };
 
-const API = process.env.NEXT_PUBLIC_API_URL;
+const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
 
 export default function RiskSimulator({
   flags,
@@ -38,6 +38,12 @@ export default function RiskSimulator({
   const [rollout, setRollout] = useState(25);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!flag && flags.length > 0) {
+      setFlag(flags[0]);
+    }
+  }, [flags, flag]);
 
   async function simulate() {
     setLoading(true);
