@@ -44,7 +44,7 @@ class RemediationEngine:
             if expected_current is None or restore_to is None:
                 raise RemediationError("Invalid remediation proposal payload")
 
-            # Safeguard: Verify no newer flag change was recorded
+            # Safeguard: Verify flag state is still valid for rollback
             if incident.flag_change_id:
                 latest_change = (
                     db.query(FlagChangeEvent)
@@ -53,10 +53,35 @@ class RemediationEngine:
                     .first()
                 )
                 if latest_change and latest_change.id != incident.flag_change_id:
-                    raise RemediationError(
-                        "A newer flag change was observed after incident detection. "
-                        "Rollback proposal is stale."
-                    )
+                    if latest_change.new_enabled == restore_to:
+                        incident.status = "verifying_recovery"
+                        add_event(
+                            db,
+                            incident.id,
+                            "rollback_executed",
+                            f"Flag {flag_key} already restored to {restore_to}. Monitoring service recovery.",
+                            {
+                                "flag_key": flag_key,
+                                "expected_current": expected_current,
+                                "restore_to": restore_to,
+                                "verified_state": {"flag_key": flag_key, "enabled": restore_to},
+                            },
+                        )
+                        db.commit()
+                        logger.info("Remediation verified already restored for incident %s", incident.id)
+                        return {
+                            "incident_id": incident.id,
+                            "status": "verifying_recovery",
+                            "message": f"Flag {flag_key} already restored to {restore_to}. Monitoring service recovery.",
+                        }
+                    elif bool(latest_change.new_enabled) == bool(expected_current):
+                        incident.flag_change_id = latest_change.id
+                        db.commit()
+                    else:
+                        raise RemediationError(
+                            "A newer flag change was observed after incident detection. "
+                            "Rollback proposal is stale."
+                        )
 
             try:
                 verified = await self.flag_client.restore_enabled(

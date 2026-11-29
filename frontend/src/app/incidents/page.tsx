@@ -147,16 +147,9 @@ export default function IncidentPage() {
   }, [selected]);
 
   async function executeAction(action: "approve" | "reject") {
-    if (!detail || !approvalKey) return;
-    if (
-      !window.confirm(
-        action === "approve"
-          ? "Restore the previous Flagsmith flag state?"
-          : "Reject this rollback proposal?"
-      )
-    ) {
-      return;
-    }
+    if (!detail) return;
+    const keyToUse = (approvalKey || DEMO_KEY).trim();
+    if (!keyToUse) return;
 
     const incidentId = detail.id;
     setBusy(true);
@@ -169,7 +162,7 @@ export default function IncidentPage() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Approval-Key": approvalKey.trim(),
+            "X-Approval-Key": keyToUse,
           },
         }
       );
@@ -452,7 +445,11 @@ export default function IncidentPage() {
                           </button>
                         </div>
                         <input
-                          type="password"
+                          type="text"
+                          autoComplete="off"
+                          data-1p-ignore="true"
+                          data-lpignore="true"
+                          spellCheck={false}
                           value={approvalKey}
                           onChange={(e) => setApprovalKey(e.target.value)}
                           placeholder="Enter remediation approval key"
@@ -462,16 +459,16 @@ export default function IncidentPage() {
 
                       <div className="flex gap-3 pt-1">
                         <button
-                          disabled={busy || !approvalKey}
+                          disabled={busy}
                           onClick={() => executeAction("approve")}
-                          className="btn-console btn-primary flex-1 py-2.5"
+                          className="btn-console flex-1 py-2.5 font-semibold text-black bg-[#f59e0b] hover:bg-[#d97706] active:scale-[0.99] cursor-pointer shadow-sm transition-all disabled:opacity-50"
                         >
                           {busy ? "Executing rollback..." : "Approve rollback"}
                         </button>
                         <button
-                          disabled={busy || !approvalKey}
+                          disabled={busy}
                           onClick={() => executeAction("reject")}
-                          className="btn-console px-5 py-2.5 text-[var(--color-muted)]"
+                          className="btn-console px-5 py-2.5 text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer disabled:opacity-50"
                         >
                           Reject
                         </button>

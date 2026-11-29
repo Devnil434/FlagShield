@@ -50,6 +50,9 @@ class FlagStateClient:
 
         current = await self.get_state()
 
+        if current["enabled"] == previous_enabled:
+            return current
+
         if current["enabled"] != expected_current:
             raise FlagStateError(
                 "Feature state changed after incident detection. "
