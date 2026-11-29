@@ -1,0 +1,69 @@
+name: flagshield
+
+services:
+
+  backend:
+    build:
+      context: ./backend
+
+    container_name: flagshield-backend
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      FLAGSMITH_MANAGEMENT_BASE_URL: http://host.docker.internal:8010/api/v1
+      FLAGSMITH_BASE_URL: http://host.docker.internal:8010/api/v1
+      PROMETHEUS_BASE_URL: http://host.docker.internal:9090
+      DATABASE_URL: sqlite:////data/flagshield.db
+
+    ports:
+      - "127.0.0.1:8001:8001"
+
+    volumes:
+      - flagshield_data:/data
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8001
+
+    container_name: flagshield-frontend
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    depends_on:
+      - backend
+
+    restart: unless-stopped
+
+  demo-app:
+    build:
+      context: ./demo-app
+
+    container_name: flagshield-demo
+
+    env_file:
+      - ./demo-app/.env
+
+    environment:
+      FLAGSMITH_FLAGS_URL: http://host.docker.internal:8010/api/v1/flags/
+
+    ports:
+      - "127.0.0.1:8002:8002"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    restart: unless-stopped
+
+volumes:
+  flagshield_data:
